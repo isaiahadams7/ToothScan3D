@@ -1,38 +1,43 @@
-import { useState } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import LoginPage from "@/pages/LoginPage";
+import RoleSelectionPage from "@/pages/RoleSelectionPage";
 import PatientDashboard from "@/pages/PatientDashboard";
 import DentistDashboard from "@/pages/DentistDashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const [userRole, setUserRole] = useState<"patient" | "dentist" | null>(null);
+  const { user, isLoading } = useAuth();
 
-  const handleLogin = (role: "patient" | "dentist", dentistryId?: string, dentistId?: string) => {
-    console.log("Login successful:", { role, dentistryId, dentistId });
-    setUserRole(role);
-  };
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-lg">Loading...</div>
+      </div>
+    );
+  }
 
-  const handleLogout = () => {
-    setUserRole(null);
-  };
+  if (!user) {
+    return <LoginPage />;
+  }
 
-  if (!userRole) {
-    return <LoginPage onLogin={handleLogin} />;
+  if (!user.role) {
+    return <RoleSelectionPage />;
   }
 
   return (
     <Switch>
       <Route path="/">
-        {userRole === "patient" ? (
-          <PatientDashboard onLogout={handleLogout} />
+        {user.role === "patient" ? (
+          <PatientDashboard />
         ) : (
-          <DentistDashboard onLogout={handleLogout} />
+          <DentistDashboard />
         )}
       </Route>
       <Route component={NotFound} />
@@ -41,6 +46,17 @@ function Router() {
 }
 
 function App() {
+  queryClient.setDefaultOptions({
+    queries: {
+      retry: (failureCount, error) => {
+        if (error instanceof Error && isUnauthorizedError(error)) {
+          return false;
+        }
+        return failureCount < 3;
+      },
+    },
+  });
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark">

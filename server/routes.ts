@@ -64,18 +64,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/patients/pair", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { dentistryId, dentistId } = req.body;
+      const schema = insertPatientSchema.pick({ dentistryId: true, dentistId: true });
+      const validated = schema.parse(req.body);
 
       const patient = await storage.createPatient({
         userId,
-        dentistryId,
-        dentistId,
+        dentistryId: validated.dentistryId,
+        dentistId: validated.dentistId,
         dateOfBirth: null,
       });
 
-      res.json(patient);
+      res.status(201).json(patient);
     } catch (error) {
       console.error("Error pairing patient:", error);
+      if (error instanceof Error && error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid request data" });
+      }
       res.status(500).json({ message: "Failed to pair patient" });
     }
   });
@@ -83,18 +87,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/dentists/register", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { dentistryId, specialty, licenseNumber } = req.body;
+      const schema = insertDentistSchema.pick({ dentistryId: true, specialty: true, licenseNumber: true });
+      const validated = schema.parse(req.body);
 
       const dentist = await storage.createDentist({
         userId,
-        dentistryId,
-        specialty,
-        licenseNumber,
+        ...validated,
       });
 
-      res.json(dentist);
+      res.status(201).json(dentist);
     } catch (error) {
       console.error("Error registering dentist:", error);
+      if (error instanceof Error && error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid request data" });
+      }
       res.status(500).json({ message: "Failed to register dentist" });
     }
   });
@@ -141,8 +147,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/patients/:patientId/images", isAuthenticated, async (req, res) => {
+  app.get("/api/patients/:patientId/images", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (user?.role === "patient") {
+        const patient = await storage.getPatientByUserId(userId);
+        if (!patient || patient.id !== req.params.patientId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      }
+
       const images = await storage.getImagesByPatient(req.params.patientId);
       res.json(images);
     } catch (error) {
@@ -154,18 +170,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/images/upload", isAuthenticated, upload.array("images", 10), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { patientId, imageType } = req.body;
       const files = req.files as Express.Multer.File[];
 
       if (!files || files.length === 0) {
         return res.status(400).json({ message: "No files uploaded" });
       }
 
+      const schema = insertImageSchema.pick({ patientId: true, imageType: true });
+      const validated = schema.parse(req.body);
+
       const dentist = await storage.getDentistByUserId(userId);
       if (!dentist) {
         return res.status(403).json({ message: "Only dentists can upload images" });
       }
 
+      const fs = await import("fs/promises");
+      const path = await import("path");
       const uploadedImages = [];
 
       for (const file of files) {
@@ -174,31 +194,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .jpeg({ quality: 85 })
           .toBuffer();
 
-        const fileName = `${Date.now()}-${file.originalname}`;
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`;
+        const filePath = path.join(process.cwd(), "uploads", fileName);
+        
+        await fs.writeFile(filePath, processedBuffer);
+
         const fileUrl = `/uploads/${fileName}`;
 
         const image = await storage.createImage({
-          patientId,
+          patientId: validated.patientId,
           dentistId: dentist.id,
           fileName,
           fileUrl,
-          fileType: file.mimetype,
-          imageType: imageType || "photo",
+          fileType: "image/jpeg",
+          imageType: validated.imageType || "photo",
           caption: null,
         });
 
         uploadedImages.push(image);
       }
 
-      res.json(uploadedImages);
+      res.status(201).json(uploadedImages);
     } catch (error) {
       console.error("Error uploading images:", error);
+      if (error instanceof Error && error.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid request data" });
+      }
       res.status(500).json({ message: "Failed to upload images" });
     }
   });
 
-  app.get("/api/patients/:patientId/reports", isAuthenticated, async (req, res) => {
+  app.use("/uploads", isAuthenticated, (req, res, next) => {
+    const express = require("express");
+    express.static("uploads")(req, res, next);
+  });
+
+  app.get("/api/patients/:patientId/reports", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (user?.role === "patient") {
+        const patient = await storage.getPatientByUserId(userId);
+        if (!patient || patient.id !== req.params.patientId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      }
+
       const reports = await storage.getReportsByPatient(req.params.patientId);
       res.json(reports);
     } catch (error) {
@@ -207,8 +249,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/patients/:patientId/reports/latest", isAuthenticated, async (req, res) => {
+  app.get("/api/patients/:patientId/reports/latest", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (user?.role === "patient") {
+        const patient = await storage.getPatientByUserId(userId);
+        if (!patient || patient.id !== req.params.patientId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      }
+
       const report = await storage.getLatestReportByPatient(req.params.patientId);
       
       if (!report) {
@@ -247,18 +299,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/chat", isAuthenticated, async (req, res) => {
     try {
+      if (!Array.isArray(req.body.messages)) {
+        return res.status(400).json({ message: "Invalid messages format" });
+      }
+
       const { messages, reportContext } = req.body;
 
-      const systemMessage = reportContext
-        ? `You are a helpful dental assistant that explains dental reports to patients in simple, easy-to-understand terms. 
+      let systemMessage = "You are a helpful dental assistant that explains dental concepts to patients in simple, easy-to-understand terms.";
+
+      if (reportContext && typeof reportContext === "object") {
+        const diagnosis = reportContext.diagnosis || "Not specified";
+        const findings = Array.isArray(reportContext.findings) 
+          ? reportContext.findings.join(", ") 
+          : "Not specified";
+        const treatment = reportContext.treatment || "Not specified";
+
+        systemMessage = `You are a helpful dental assistant that explains dental reports to patients in simple, easy-to-understand terms. 
            
            The patient's report contains:
-           - Diagnosis: ${reportContext.diagnosis}
-           - Findings: ${reportContext.findings.join(", ")}
-           - Treatment: ${reportContext.treatment}
+           - Diagnosis: ${diagnosis}
+           - Findings: ${findings}
+           - Treatment: ${treatment}
            
-           Explain dental terminology in layman's terms and help the patient understand their condition without causing alarm.`
-        : `You are a helpful dental assistant that explains dental concepts to patients in simple, easy-to-understand terms.`;
+           Explain dental terminology in layman's terms and help the patient understand their condition without causing alarm.`;
+      }
 
       const completion = await openai.chat.completions.create({
         model: "gpt-4o-mini",
@@ -273,6 +337,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: completion.choices[0].message });
     } catch (error) {
       console.error("Error in chat:", error);
+      if (error instanceof Error && error.message.includes("API key")) {
+        return res.status(500).json({ message: "Chat service configuration error" });
+      }
       res.status(500).json({ message: "Failed to process chat message" });
     }
   });
