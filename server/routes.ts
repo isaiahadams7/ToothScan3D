@@ -425,6 +425,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin endpoint to seed production database
+  // Call this ONCE after deploying: POST /api/admin/seed with body: { adminSecret: "your-secret" }
+  app.post("/api/admin/seed", async (req, res) => {
+    try {
+      // Simple protection - only works if you provide the correct secret
+      const { adminSecret } = req.body;
+      
+      if (adminSecret !== process.env.ADMIN_SECRET) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      // Check if already seeded
+      const existingDentistries = await storage.getAllDentistries();
+      if (existingDentistries.length > 0) {
+        return res.json({ message: "Database already seeded", dentistries: existingDentistries.length });
+      }
+
+      // Dynamically import and run seed
+      const { seed } = await import("./seed");
+      await seed();
+
+      res.json({ message: "Database seeded successfully" });
+    } catch (error) {
+      console.error("Seed error:", error);
+      res.status(500).json({ message: "Failed to seed database", error: String(error) });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

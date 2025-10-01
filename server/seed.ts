@@ -303,4 +303,10 @@ async function seed() {
   console.log("\n✨ Database is ready for testing!\n");
 }
 
-seed().catch(console.error);
+// Export for use in API endpoint
+export { seed };
+
+// Only run directly if this file is executed (not when imported)
+if (require.main === module) {
+  seed().catch(console.error);
+}
