@@ -6,8 +6,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useQuery } from "@tanstack/react-query";
 import LoginPage from "@/pages/LoginPage";
 import RoleSelectionPage from "@/pages/RoleSelectionPage";
+import PatientOnboarding from "@/pages/PatientOnboarding";
 import PatientDashboard from "@/pages/PatientDashboard";
 import DentistDashboard from "@/pages/DentistDashboard";
 import NotFound from "@/pages/not-found";
@@ -15,7 +17,19 @@ import NotFound from "@/pages/not-found";
 function Router() {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) {
+  const { data: patient, isLoading: loadingPatient } = useQuery({
+    queryKey: ["/api/patients/me"],
+    enabled: user?.role === "patient",
+    retry: false,
+  });
+
+  const { data: dentist, isLoading: loadingDentist } = useQuery({
+    queryKey: ["/api/dentists/me"],
+    enabled: user?.role === "dentist",
+    retry: false,
+  });
+
+  if (isLoading || (user?.role === "patient" && loadingPatient) || (user?.role === "dentist" && loadingDentist)) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-lg">Loading...</div>
@@ -29,6 +43,10 @@ function Router() {
 
   if (!user.role) {
     return <RoleSelectionPage />;
+  }
+
+  if (user.role === "patient" && !patient) {
+    return <PatientOnboarding />;
   }
 
   return (
