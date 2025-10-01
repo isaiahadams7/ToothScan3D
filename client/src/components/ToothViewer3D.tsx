@@ -4,27 +4,23 @@ import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 
 function Tooth() {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
   useFrame((state) => {
-    if (meshRef.current && !hovered) {
-      meshRef.current.rotation.y += 0.002;
+    if (groupRef.current && !hovered) {
+      groupRef.current.rotation.y += 0.002;
     }
   });
 
-  const toothGeometry = new THREE.CylinderGeometry(0.6, 0.5, 2, 32);
-  const crownGeometry = new THREE.SphereGeometry(0.65, 32, 32);
-
   return (
-    <group>
-      <mesh
-        ref={meshRef}
-        position={[0, -0.5, 0]}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
-      >
-        <primitive object={toothGeometry} />
+    <group 
+      ref={groupRef}
+      onPointerOver={() => setHovered(true)}
+      onPointerOut={() => setHovered(false)}
+    >
+      <mesh position={[0, -0.5, 0]}>
+        <cylinderGeometry args={[0.6, 0.5, 2, 32]} />
         <meshStandardMaterial
           color={hovered ? "#f0f0f0" : "#ffffff"}
           roughness={0.3}
@@ -32,7 +28,7 @@ function Tooth() {
         />
       </mesh>
       <mesh position={[0, 0.8, 0]}>
-        <primitive object={crownGeometry} />
+        <sphereGeometry args={[0.65, 32, 32]} />
         <meshStandardMaterial
           color={hovered ? "#f0f0f0" : "#ffffff"}
           roughness={0.3}
