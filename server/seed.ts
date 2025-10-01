@@ -306,7 +306,7 @@ async function seed() {
 // Export for use in API endpoint
 export { seed };
 
-// Only run directly if this file is executed (not when imported)
-if (require.main === module) {
+// Run seed if this file is executed directly (not imported)
+if (import.meta.url === `file://${process.argv[1]}`) {
   seed().catch(console.error);
 }
