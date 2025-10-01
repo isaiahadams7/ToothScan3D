@@ -158,7 +158,7 @@ export default function PatientDashboard({ onLogout }: PatientDashboardProps) {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[600px]">
-                    <ToothViewer3D />
+                    {activeTab === "3d-model" && <ToothViewer3D />}
                   </div>
                   <p className="text-sm text-muted-foreground mt-4 text-center">
                     Click and drag to rotate • Scroll to zoom • Interactive visualization

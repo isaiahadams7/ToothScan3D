@@ -19,20 +19,31 @@ export function ToothViewer3D() {
   useEffect(() => {
     let mounted = true;
     let timeoutId: NodeJS.Timeout;
+    let retryCount = 0;
+    const maxRetries = 10;
 
-    // Wait for container to be in DOM
-    timeoutId = setTimeout(() => {
+    const initViewer = () => {
       const container = containerRef.current;
       
       if (!container) {
-        console.error('Container element not available');
+        if (retryCount < maxRetries) {
+          retryCount++;
+          timeoutId = setTimeout(initViewer, 100);
+          return;
+        }
+        console.error('Container element not available after retries');
         setStatus('error');
         setErrorMessage('Container element not available');
         return;
       }
 
       if (container.clientWidth === 0 || container.clientHeight === 0) {
-        console.error('Container has no dimensions');
+        if (retryCount < maxRetries) {
+          retryCount++;
+          timeoutId = setTimeout(initViewer, 100);
+          return;
+        }
+        console.error('Container has no dimensions after retries');
         setStatus('error');
         setErrorMessage('Container has no dimensions');
         return;
@@ -163,7 +174,10 @@ export function ToothViewer3D() {
           setErrorMessage(error instanceof Error ? error.message : 'Failed to initialize 3D viewer');
         }
       }
-    }, 50); // Small delay for DOM to be ready
+    };
+
+    // Start initialization after a small delay
+    timeoutId = setTimeout(initViewer, 50);
 
     // Cleanup
     return () => {
