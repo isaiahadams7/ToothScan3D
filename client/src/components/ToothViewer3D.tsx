@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
+import { AlertCircle } from "lucide-react";
 
 function Tooth() {
   const groupRef = useRef<THREE.Group>(null);
@@ -39,10 +40,67 @@ function Tooth() {
   );
 }
 
+function WebGLFallback() {
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
+      <div className="text-center space-y-4 max-w-md">
+        <AlertCircle className="w-12 h-12 mx-auto text-muted-foreground" />
+        <div>
+          <h3 className="text-lg font-semibold mb-2">3D View Unavailable</h3>
+          <p className="text-sm text-muted-foreground">
+            Your browser or environment doesn't support WebGL, which is required for 3D visualization.
+            Please try using a modern browser like Chrome, Firefox, or Safari.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function checkWebGLSupport(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    return !!gl;
+  } catch (e) {
+    return false;
+  }
+}
+
 export function ToothViewer3D() {
+  const [hasWebGL, setHasWebGL] = useState<boolean | null>(null);
+
+  // Check WebGL support on mount
+  useEffect(() => {
+    const supported = checkWebGLSupport();
+    setHasWebGL(supported);
+  }, []);
+
+  const handleError = (error: any) => {
+    console.error("WebGL rendering error:", error);
+    setHasWebGL(false);
+  };
+
+  // Still checking
+  if (hasWebGL === null) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border">
+        <div className="text-sm text-muted-foreground">Loading 3D viewer...</div>
+      </div>
+    );
+  }
+
+  // WebGL not supported
+  if (!hasWebGL) {
+    return <WebGLFallback />;
+  }
+
   return (
     <div className="w-full h-full bg-card rounded-md border border-card-border">
-      <Canvas>
+      <Canvas 
+        onError={handleError}
+        gl={{ preserveDrawingBuffer: true }}
+      >
         <PerspectiveCamera makeDefault position={[0, 0, 5]} />
         <ambientLight intensity={0.5} />
         <directionalLight position={[10, 10, 5]} intensity={1} />
