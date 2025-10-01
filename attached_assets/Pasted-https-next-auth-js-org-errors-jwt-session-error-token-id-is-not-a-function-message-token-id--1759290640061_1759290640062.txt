@@ -1,0 +1,79 @@
+https://next-auth.js.org/errors#jwt_session_error token.id is not a function {
+  message: 'token.id is not a function',
+  stack: 'TypeError: token.id is not a function\n' +
+    '    at Object.session (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/[root-of-the-server]__1b304ef9._.js:188:41)\n' +
+    '    at Object.session (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:2022:52)\n' +
+    '    at async AuthHandler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3155:37)\n' +
+    '    at async NextAuthRouteHandler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3460:30)\n' +
+    '    at async NextAuth._args$ (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3495:24)\n' +
+    '    at async AppRouteRouteModule.do (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:5:38696)\n' +
+    '    at async AppRouteRouteModule.handle (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:5:45978)\n' +
+    '    at async responseGenerator (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10852:38)\n' +
+    '    at async AppRouteRouteModule.handleResponse (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:1:187643)\n' +
+    '    at async handleResponse (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10914:32)\n' +
+    '    at async handler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10966:13)\n' +
+    '    at async DevServer.renderToResponseWithComponentsImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1422:9)\n' +
+    '    at async DevServer.renderPageComponent (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1474:24)\n' +
+    '    at async DevServer.renderToResponseImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1514:32)\n' +
+    '    at async DevServer.pipeImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1025:25)\n' +
+    '    at async NextNodeServer.handleCatchallRenderRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/next-server.js:393:17)\n' +
+    '    at async DevServer.handleRequestImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:916:17)\n' +
+    '    at async /Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/dev/next-dev-server.js:399:20\n' +
+    '    at async Span.traceAsyncFn (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/trace/trace.js:157:20)\n' +
+    '    at async DevServer.handleRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/dev/next-dev-server.js:395:24)\n' +
+    '    at async invokeRender (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:240:21)\n' +
+    '    at async handleRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:437:24)\n' +
+    '    at async requestHandlerImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:485:13)\n' +
+    '    at async Server.requestListener (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/start-server.js:226:13)',
+  name: 'TypeError'
+}
+ GET /api/auth/session 200 in 241ms
+ ✓ Compiled /dashboard in 147ms
+ GET /dashboard 200 in 170ms
+ GET /dashboard 200 in 23ms
+ GET /login 200 in 34ms
+ GET /login 200 in 39ms
+ GET /api/auth/providers 200 in 258ms
+ GET /api/auth/csrf 200 in 234ms
+ POST /api/auth/callback/credentials 200 in 289ms
+[next-auth][error][JWT_SESSION_ERROR] 
+https://next-auth.js.org/errors#jwt_session_error token.id is not a function {
+  message: 'token.id is not a function',
+  stack: 'TypeError: token.id is not a function\n' +
+    '    at Object.session (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/[root-of-the-server]__1b304ef9._.js:188:41)\n' +
+    '    at Object.session (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:2022:52)\n' +
+    '    at async AuthHandler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3155:37)\n' +
+    '    at async NextAuthRouteHandler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3460:30)\n' +
+    '    at async NextAuth._args$ (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next-auth_1810886e._.js:3495:24)\n' +
+    '    at async AppRouteRouteModule.do (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:5:38696)\n' +
+    '    at async AppRouteRouteModule.handle (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:5:45978)\n' +
+    '    at async responseGenerator (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10852:38)\n' +
+    '    at async AppRouteRouteModule.handleResponse (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.dev.js:1:187643)\n' +
+    '    at async handleResponse (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10914:32)\n' +
+    '    at async handler (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/.next/server/chunks/node_modules_next_169bec4b._.js:10966:13)\n' +
+    '    at async DevServer.renderToResponseWithComponentsImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1422:9)\n' +
+    '    at async DevServer.renderPageComponent (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1474:24)\n' +
+    '    at async DevServer.renderToResponseImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1514:32)\n' +
+    '    at async DevServer.pipeImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:1025:25)\n' +
+    '    at async NextNodeServer.handleCatchallRenderRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/next-server.js:393:17)\n' +
+    '    at async DevServer.handleRequestImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/base-server.js:916:17)\n' +
+    '    at async /Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/dev/next-dev-server.js:399:20\n' +
+    '    at async Span.traceAsyncFn (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/trace/trace.js:157:20)\n' +
+    '    at async DevServer.handleRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/dev/next-dev-server.js:395:24)\n' +
+    '    at async invokeRender (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:240:21)\n' +
+    '    at async handleRequest (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:437:24)\n' +
+    '    at async requestHandlerImpl (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/router-server.js:485:13)\n' +
+    '    at async Server.requestListener (/Users/Isaiah/Desktop/Desktop - Mac/CodingProjects/dental-platform/node_modules/next/dist/server/lib/start-server.js:226:13)',
+  name: 'TypeError'
+}
+ GET /api/auth/session 200 in 228ms
+ GET /dashboard 200 in 34ms
+ GET /dashboard 200 in 29ms
+ GET /login 200 in 33ms
+ GET /login 200 in 40ms
+ ✓ Compiled /register in 166ms
+ GET /register 200 in 196ms
+ ✓ Compiled /api/dentistries in 44ms
+ GET /api/dentistries 200 in 312ms
+ GET /api/dentistries 200 in 251ms
+ GET /login 200 in 53ms
