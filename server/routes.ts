@@ -1,15 +1,282 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import sharp from "sharp";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertDentistrySchema, insertDentistSchema, insertPatientSchema, insertReportSchema, insertImageSchema } from "@shared/schema";
+import OpenAI from "openai";
+
+const upload = multer({ storage: multer.memoryStorage() });
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  await setupAuth(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  app.post("/api/auth/set-role", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { role } = req.body;
+      
+      if (!["dentist", "patient"].includes(role)) {
+        return res.status(400).json({ message: "Invalid role" });
+      }
+
+      const user = await storage.updateUserRole(userId, role);
+      res.json(user);
+    } catch (error) {
+      console.error("Error setting role:", error);
+      res.status(500).json({ message: "Failed to set role" });
+    }
+  });
+
+  app.get("/api/dentistries", isAuthenticated, async (req, res) => {
+    try {
+      const dentistries = await storage.getAllDentistries();
+      res.json(dentistries);
+    } catch (error) {
+      console.error("Error fetching dentistries:", error);
+      res.status(500).json({ message: "Failed to fetch dentistries" });
+    }
+  });
+
+  app.get("/api/dentistries/:id/dentists", isAuthenticated, async (req, res) => {
+    try {
+      const dentists = await storage.getDentistsByDentistry(req.params.id);
+      res.json(dentists);
+    } catch (error) {
+      console.error("Error fetching dentists:", error);
+      res.status(500).json({ message: "Failed to fetch dentists" });
+    }
+  });
+
+  app.post("/api/patients/pair", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { dentistryId, dentistId } = req.body;
+
+      const patient = await storage.createPatient({
+        userId,
+        dentistryId,
+        dentistId,
+        dateOfBirth: null,
+      });
+
+      res.json(patient);
+    } catch (error) {
+      console.error("Error pairing patient:", error);
+      res.status(500).json({ message: "Failed to pair patient" });
+    }
+  });
+
+  app.post("/api/dentists/register", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { dentistryId, specialty, licenseNumber } = req.body;
+
+      const dentist = await storage.createDentist({
+        userId,
+        dentistryId,
+        specialty,
+        licenseNumber,
+      });
+
+      res.json(dentist);
+    } catch (error) {
+      console.error("Error registering dentist:", error);
+      res.status(500).json({ message: "Failed to register dentist" });
+    }
+  });
+
+  app.get("/api/patients/me", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const patient = await storage.getPatientByUserId(userId);
+      
+      if (!patient) {
+        return res.status(404).json({ message: "Patient not found" });
+      }
+
+      res.json(patient);
+    } catch (error) {
+      console.error("Error fetching patient:", error);
+      res.status(500).json({ message: "Failed to fetch patient" });
+    }
+  });
+
+  app.get("/api/dentists/me", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dentist = await storage.getDentistByUserId(userId);
+      
+      if (!dentist) {
+        return res.status(404).json({ message: "Dentist not found" });
+      }
+
+      res.json(dentist);
+    } catch (error) {
+      console.error("Error fetching dentist:", error);
+      res.status(500).json({ message: "Failed to fetch dentist" });
+    }
+  });
+
+  app.get("/api/dentists/:dentistId/patients", isAuthenticated, async (req, res) => {
+    try {
+      const patients = await storage.getPatientsByDentist(req.params.dentistId);
+      res.json(patients);
+    } catch (error) {
+      console.error("Error fetching patients:", error);
+      res.status(500).json({ message: "Failed to fetch patients" });
+    }
+  });
+
+  app.get("/api/patients/:patientId/images", isAuthenticated, async (req, res) => {
+    try {
+      const images = await storage.getImagesByPatient(req.params.patientId);
+      res.json(images);
+    } catch (error) {
+      console.error("Error fetching images:", error);
+      res.status(500).json({ message: "Failed to fetch images" });
+    }
+  });
+
+  app.post("/api/images/upload", isAuthenticated, upload.array("images", 10), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { patientId, imageType } = req.body;
+      const files = req.files as Express.Multer.File[];
+
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      const dentist = await storage.getDentistByUserId(userId);
+      if (!dentist) {
+        return res.status(403).json({ message: "Only dentists can upload images" });
+      }
+
+      const uploadedImages = [];
+
+      for (const file of files) {
+        const processedBuffer = await sharp(file.buffer)
+          .resize(1920, 1080, { fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 85 })
+          .toBuffer();
+
+        const fileName = `${Date.now()}-${file.originalname}`;
+        const fileUrl = `/uploads/${fileName}`;
+
+        const image = await storage.createImage({
+          patientId,
+          dentistId: dentist.id,
+          fileName,
+          fileUrl,
+          fileType: file.mimetype,
+          imageType: imageType || "photo",
+          caption: null,
+        });
+
+        uploadedImages.push(image);
+      }
+
+      res.json(uploadedImages);
+    } catch (error) {
+      console.error("Error uploading images:", error);
+      res.status(500).json({ message: "Failed to upload images" });
+    }
+  });
+
+  app.get("/api/patients/:patientId/reports", isAuthenticated, async (req, res) => {
+    try {
+      const reports = await storage.getReportsByPatient(req.params.patientId);
+      res.json(reports);
+    } catch (error) {
+      console.error("Error fetching reports:", error);
+      res.status(500).json({ message: "Failed to fetch reports" });
+    }
+  });
+
+  app.get("/api/patients/:patientId/reports/latest", isAuthenticated, async (req, res) => {
+    try {
+      const report = await storage.getLatestReportByPatient(req.params.patientId);
+      
+      if (!report) {
+        return res.status(404).json({ message: "No reports found" });
+      }
+
+      res.json(report);
+    } catch (error) {
+      console.error("Error fetching latest report:", error);
+      res.status(500).json({ message: "Failed to fetch latest report" });
+    }
+  });
+
+  app.post("/api/reports", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const dentist = await storage.getDentistByUserId(userId);
+
+      if (!dentist) {
+        return res.status(403).json({ message: "Only dentists can create reports" });
+      }
+
+      const validatedData = insertReportSchema.parse(req.body);
+
+      const report = await storage.createReport({
+        ...validatedData,
+        dentistId: dentist.id,
+      });
+
+      res.json(report);
+    } catch (error) {
+      console.error("Error creating report:", error);
+      res.status(500).json({ message: "Failed to create report" });
+    }
+  });
+
+  app.post("/api/chat", isAuthenticated, async (req, res) => {
+    try {
+      const { messages, reportContext } = req.body;
+
+      const systemMessage = reportContext
+        ? `You are a helpful dental assistant that explains dental reports to patients in simple, easy-to-understand terms. 
+           
+           The patient's report contains:
+           - Diagnosis: ${reportContext.diagnosis}
+           - Findings: ${reportContext.findings.join(", ")}
+           - Treatment: ${reportContext.treatment}
+           
+           Explain dental terminology in layman's terms and help the patient understand their condition without causing alarm.`
+        : `You are a helpful dental assistant that explains dental concepts to patients in simple, easy-to-understand terms.`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemMessage },
+          ...messages,
+        ],
+        temperature: 0.7,
+        max_tokens: 500,
+      });
+
+      res.json({ message: completion.choices[0].message });
+    } catch (error) {
+      console.error("Error in chat:", error);
+      res.status(500).json({ message: "Failed to process chat message" });
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }
