@@ -17,16 +17,26 @@ export function ToothViewer3D() {
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    console.log('ToothViewer3D: useEffect started', { containerRef: !!containerRef.current });
+    
+    if (!containerRef.current) {
+      console.error('ToothViewer3D: Container ref is null');
+      setStatus('error');
+      setErrorMessage('Container element not available');
+      return;
+    }
 
     let mounted = true;
     const container = containerRef.current;
+
+    console.log('ToothViewer3D: Starting initialization');
 
     try {
       // Create scene
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1a1a1a);
       sceneRef.current = scene;
+      console.log('ToothViewer3D: Scene created');
 
       // Create camera
       const camera = new THREE.PerspectiveCamera(
@@ -39,13 +49,17 @@ export function ToothViewer3D() {
       cameraRef.current = camera;
 
       // Create renderer
+      console.log('ToothViewer3D: Creating WebGL renderer');
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
       });
+      console.log('ToothViewer3D: Renderer created successfully');
+      
       renderer.setSize(container.clientWidth, container.clientHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      console.log('ToothViewer3D: Renderer size set', { width: container.clientWidth, height: container.clientHeight });
       
       // Handle context loss
       renderer.domElement.addEventListener('webglcontextlost', (event) => {
@@ -138,9 +152,11 @@ export function ToothViewer3D() {
       };
 
       // Start animation
+      console.log('ToothViewer3D: Starting animation loop');
       animate();
 
       if (mounted) {
+        console.log('ToothViewer3D: Setting status to ready');
         setStatus('ready');
       }
 
@@ -176,13 +192,15 @@ export function ToothViewer3D() {
         });
       };
     } catch (error) {
-      console.error('Error initializing 3D viewer:', error);
+      console.error('ToothViewer3D: Error during initialization:', error);
       if (mounted) {
         setStatus('error');
         setErrorMessage(error instanceof Error ? error.message : 'Failed to initialize 3D viewer');
       }
     }
   }, [retryKey]);
+
+  console.log('ToothViewer3D: Render', { status, errorMessage });
 
   const handleRetry = () => {
     setStatus('loading');
