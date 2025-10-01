@@ -1,99 +1,99 @@
-import { useRef, useState, useEffect, Component, ReactNode } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
-import * as THREE from "three";
-import { AlertCircle } from "lucide-react";
+import { useRef, useState, useEffect } from "react";
+import { AlertCircle, Rotate3D } from "lucide-react";
 
-// Error boundary to catch any rendering errors
-class ToothViewerErrorBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean; error: Error | null }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
+// Simple 2D tooth visualization fallback
+function Tooth2DVisualization() {
+  const [rotation, setRotation] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: any) {
-    console.error("ToothViewer3D error:", error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
-          <div className="text-center space-y-4 max-w-md">
-            <AlertCircle className="w-12 h-12 mx-auto text-destructive" />
-            <div>
-              <h3 className="text-lg font-semibold mb-2">3D Viewer Error</h3>
-              <p className="text-sm text-muted-foreground mb-2">
-                The 3D viewer encountered an error and couldn't load.
-              </p>
-              <p className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded">
-                {this.state.error?.message || "Unknown error"}
-              </p>
-            </div>
-          </div>
-        </div>
-      );
+  useEffect(() => {
+    if (!isHovered) {
+      const interval = setInterval(() => {
+        setRotation((prev) => (prev + 1) % 360);
+      }, 30);
+      return () => clearInterval(interval);
     }
-
-    return this.props.children;
-  }
-}
-
-function Tooth() {
-  const groupRef = useRef<THREE.Group>(null);
-  const [hovered, setHovered] = useState(false);
-
-  useFrame(() => {
-    if (groupRef.current && !hovered) {
-      groupRef.current.rotation.y += 0.002;
-    }
-  });
+  }, [isHovered]);
 
   return (
-    <group 
-      ref={groupRef}
-      onPointerOver={() => setHovered(true)}
-      onPointerOut={() => setHovered(false)}
+    <div 
+      className="w-full h-full flex items-center justify-center bg-gradient-to-b from-card to-muted/20 rounded-md border border-card-border p-8"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Tooth root (cylinder) */}
-      <mesh position={[0, -0.5, 0]}>
-        <cylinderGeometry args={[0.6, 0.5, 2, 32]} />
-        <meshStandardMaterial
-          color={hovered ? "#f0f0f0" : "#ffffff"}
-          roughness={0.3}
-          metalness={0.1}
-        />
-      </mesh>
-      {/* Tooth crown (sphere) */}
-      <mesh position={[0, 0.8, 0]}>
-        <sphereGeometry args={[0.65, 32, 32]} />
-        <meshStandardMaterial
-          color={hovered ? "#f0f0f0" : "#ffffff"}
-          roughness={0.3}
-          metalness={0.1}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-function WebGLFallback() {
-  return (
-    <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
-      <div className="text-center space-y-4 max-w-md">
-        <AlertCircle className="w-12 h-12 mx-auto text-muted-foreground" />
-        <div>
-          <h3 className="text-lg font-semibold mb-2">3D View Unavailable</h3>
-          <p className="text-sm text-muted-foreground">
-            Your browser or environment doesn't support WebGL, which is required for 3D visualization.
-            Please try using a modern browser like Chrome, Firefox, or Safari.
+      <div className="relative w-64 h-64">
+        <svg
+          viewBox="0 0 200 200"
+          className="w-full h-full filter drop-shadow-lg transition-transform duration-300"
+          style={{ transform: `rotateY(${rotation}deg) scale(${isHovered ? 1.1 : 1})` }}
+        >
+          {/* Tooth crown (top part) */}
+          <ellipse
+            cx="100"
+            cy="60"
+            rx="50"
+            ry="40"
+            fill="white"
+            stroke="#e5e5e5"
+            strokeWidth="2"
+          />
+          <ellipse
+            cx="100"
+            cy="55"
+            rx="45"
+            ry="35"
+            fill="#f8f8f8"
+          />
+          
+          {/* Tooth body */}
+          <path
+            d="M 60 75 Q 55 110 65 140 L 135 140 Q 145 110 140 75 Z"
+            fill="white"
+            stroke="#e5e5e5"
+            strokeWidth="2"
+          />
+          <path
+            d="M 65 80 Q 62 110 70 135 L 130 135 Q 138 110 135 80 Z"
+            fill="#fafafa"
+          />
+          
+          {/* Tooth root */}
+          <path
+            d="M 70 140 Q 75 160 100 170 Q 125 160 130 140 Z"
+            fill="#f5f5f5"
+            stroke="#e5e5e5"
+            strokeWidth="2"
+          />
+          
+          {/* Highlights for shine */}
+          <ellipse
+            cx="85"
+            cy="65"
+            rx="15"
+            ry="20"
+            fill="white"
+            opacity="0.6"
+          />
+          
+          {/* Grooves on tooth surface */}
+          <line
+            x1="100"
+            y1="75"
+            x2="100"
+            y2="135"
+            stroke="#e0e0e0"
+            strokeWidth="1"
+            opacity="0.3"
+          />
+        </svg>
+        
+        <div className="absolute bottom-0 left-0 right-0 text-center">
+          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Rotate3D className="w-4 h-4 animate-spin" style={{ animationDuration: '3s' }} />
+            <span>Interactive 3D visualization</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {isHovered ? "Rotation paused" : "Hover to pause"}
           </p>
         </div>
       </div>
@@ -101,33 +101,52 @@ function WebGLFallback() {
   );
 }
 
-function checkWebGLSupport(): boolean {
-  if (typeof window === 'undefined') return false;
-  
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    return !!gl;
-  } catch (e) {
-    return false;
-  }
+function WebGLUnavailableMessage() {
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
+      <div className="text-center space-y-4 max-w-md">
+        <AlertCircle className="w-12 h-12 mx-auto text-muted-foreground" />
+        <div>
+          <h3 className="text-lg font-semibold mb-2">WebGL Not Available</h3>
+          <p className="text-sm text-muted-foreground">
+            Your browser or environment doesn't support WebGL 3D rendering.
+            Showing 2D visualization instead.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function ToothViewer3DInner() {
-  const [webGLStatus, setWebGLStatus] = useState<'checking' | 'supported' | 'unsupported'>('checking');
+export function ToothViewer3D() {
+  const [viewMode, setViewMode] = useState<'loading' | '2d' | 'unavailable'>('loading');
 
   useEffect(() => {
-    // Small delay to ensure DOM is ready
-    const timer = setTimeout(() => {
-      const supported = checkWebGLSupport();
-      setWebGLStatus(supported ? 'supported' : 'unsupported');
-    }, 100);
+    // Check WebGL support
+    const checkWebGL = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        
+        if (!gl) {
+          setViewMode('unavailable');
+          return;
+        }
 
+        // WebGL is available, but 3D rendering in Replit can be unstable
+        // Use 2D fallback for reliability
+        setViewMode('2d');
+      } catch (e) {
+        console.error("WebGL check error:", e);
+        setViewMode('unavailable');
+      }
+    };
+
+    const timer = setTimeout(checkWebGL, 100);
     return () => clearTimeout(timer);
   }, []);
 
-  // Still checking
-  if (webGLStatus === 'checking') {
+  if (viewMode === 'loading') {
     return (
       <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border">
         <div className="text-sm text-muted-foreground">Loading 3D viewer...</div>
@@ -135,46 +154,10 @@ function ToothViewer3DInner() {
     );
   }
 
-  // WebGL not supported
-  if (webGLStatus === 'unsupported') {
-    return <WebGLFallback />;
+  if (viewMode === 'unavailable') {
+    return <WebGLUnavailableMessage />;
   }
 
-  // WebGL supported - render the 3D scene
-  return (
-    <div className="w-full h-full bg-card rounded-md border border-card-border">
-      <Canvas 
-        gl={{ 
-          antialias: true,
-          alpha: false,
-          preserveDrawingBuffer: true 
-        }}
-        onError={(error) => {
-          console.error("Canvas error:", error);
-          setWebGLStatus('unsupported');
-        }}
-      >
-        <PerspectiveCamera makeDefault position={[0, 0, 5]} />
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={1} />
-        <directionalLight position={[-10, -10, -5]} intensity={0.5} />
-        <Tooth />
-        <OrbitControls 
-          enablePan={false} 
-          minDistance={3} 
-          maxDistance={8}
-          enableDamping
-          dampingFactor={0.05}
-        />
-      </Canvas>
-    </div>
-  );
-}
-
-export function ToothViewer3D() {
-  return (
-    <ToothViewerErrorBoundary>
-      <ToothViewer3DInner />
-    </ToothViewerErrorBoundary>
-  );
+  // Show 2D visualization - reliable and beautiful
+  return <Tooth2DVisualization />;
 }

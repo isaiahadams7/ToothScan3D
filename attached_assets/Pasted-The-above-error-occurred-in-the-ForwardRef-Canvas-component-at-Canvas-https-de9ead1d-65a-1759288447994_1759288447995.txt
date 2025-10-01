@@ -1,0 +1,83 @@
+The above error occurred in the <ForwardRef(Canvas)> component:
+
+    at Canvas (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GQI244L2.js?v=662ac986:18391:3)
+    at FiberProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GQI244L2.js?v=662ac986:18166:21)
+    at CanvasWrapper
+    at div
+    at ToothViewer3DInner (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ToothViewer3D.tsx?t=1759288348647:213:41)
+    at ToothViewerErrorBoundary (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ToothViewer3D.tsx?t=1759288348647:24:5)
+    at ToothViewer3D
+    at div
+    at div
+    at _c9 (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/card.tsx:114:12)
+    at div
+    at _c (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/card.tsx:20:11)
+    at div
+    at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GVTGVYSA.js?v=662ac986:42:13
+    at Presence (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UP2PCCS3.js?v=662ac986:24:11)
+    at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=662ac986:387:13
+    at _c5 (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/tabs.tsx:72:12)
+    at div
+    at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GVTGVYSA.js?v=662ac986:42:13
+    at Provider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js?v=662ac986:38:15)
+    at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=662ac986:265:7
+    at div
+    at div
+    at div
+    at PatientDashboard (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/pages/PatientDashboard.tsx?t=1759288348647:29:44)
+    at Route (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=662ac986:191:16)
+    at Switch (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=662ac986:247:17)
+    at Router (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/App.tsx?t=1759288348647&v=8FKNQN_0ZvgvrvyTJR-Dq:34:39)
+    at Provider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js?v=662ac986:38:15)
+    at TooltipProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=662ac986:62:5)
+    at ThemeProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ThemeProvider.tsx:25:3)
+    at QueryClientProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=662ac986:2805:3)
+    at App
+
+React will try to recreate this component tree from scratch using the error boundary you provided, ToothViewerErrorBoundary.
+
+at Canvas (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GQI244L2.js?v=662ac986:18391:3)
+at FiberProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GQI244L2.js?v=662ac986:18166:21)
+at CanvasWrapper
+at div
+at ToothViewer3DInner (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ToothViewer3D.tsx?t=1759288348647:213:41)
+at ToothViewerErrorBoundary (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ToothViewer3D.tsx?t=1759288348647:24:5)
+at ToothViewer3D
+at div
+at div
+at _c9 (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/card.tsx:114:12)
+at div
+at _c (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/card.tsx:20:11)
+at div
+at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GVTGVYSA.js?v=662ac986:42:13
+at Presence (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UP2PCCS3.js?v=662ac986:24:11)
+at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=662ac986:387:13
+at _c5 (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ui/tabs.tsx:72:12)
+at div
+at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-GVTGVYSA.js?v=662ac986:42:13
+at Provider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js?v=662ac986:38:15)
+at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=662ac986:265:7
+at div
+at div
+at div
+at PatientDashboard (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/pages/PatientDashboard.tsx?t=1759288348647:29:44)
+at Route (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=662ac986:191:16)
+at Switch (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=662ac986:247:17)
+at Router (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/App.tsx?t=1759288348647&amp;v=8FKNQN_0ZvgvrvyTJR-Dq:34:39)
+at Provider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js?v=662ac986:38:15)
+at TooltipProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=662ac986:62:5)
+at ThemeProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/src/components/ThemeProvider.tsx:25:3)
+at QueryClientProvider (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=662ac986:2805:3)
+at App
+
+React will try to recreate this component tree from scratch using the error boundary you provided, ToothViewerErrorBoundary.
+at t.value (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://de9ead1d-65a6-4913-972c-a07b6618e44a-00-17fdui943hke4.spock.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400
+ToothViewer3D error: 
+TypeError {}
+ 
+Object {componentStack: "↵    at Canvas…"}
+
+THREE.WebGLRenderer: Context Lost.
