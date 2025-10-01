@@ -8,7 +8,7 @@ function Tooth() {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (groupRef.current && !hovered) {
       groupRef.current.rotation.y += 0.002;
     }
@@ -20,6 +20,7 @@ function Tooth() {
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
     >
+      {/* Tooth root (cylinder) */}
       <mesh position={[0, -0.5, 0]}>
         <cylinderGeometry args={[0.6, 0.5, 2, 32]} />
         <meshStandardMaterial
@@ -28,6 +29,7 @@ function Tooth() {
           metalness={0.1}
         />
       </mesh>
+      {/* Tooth crown (sphere) */}
       <mesh position={[0, 0.8, 0]}>
         <sphereGeometry args={[0.65, 32, 32]} />
         <meshStandardMaterial
@@ -68,21 +70,16 @@ function checkWebGLSupport(): boolean {
 }
 
 export function ToothViewer3D() {
-  const [hasWebGL, setHasWebGL] = useState<boolean | null>(null);
+  const [webGLStatus, setWebGLStatus] = useState<'checking' | 'supported' | 'unsupported'>('checking');
 
-  // Check WebGL support on mount
   useEffect(() => {
+    // Check WebGL support on mount
     const supported = checkWebGLSupport();
-    setHasWebGL(supported);
+    setWebGLStatus(supported ? 'supported' : 'unsupported');
   }, []);
 
-  const handleError = (error: any) => {
-    console.error("WebGL rendering error:", error);
-    setHasWebGL(false);
-  };
-
   // Still checking
-  if (hasWebGL === null) {
+  if (webGLStatus === 'checking') {
     return (
       <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border">
         <div className="text-sm text-muted-foreground">Loading 3D viewer...</div>
@@ -91,22 +88,36 @@ export function ToothViewer3D() {
   }
 
   // WebGL not supported
-  if (!hasWebGL) {
+  if (webGLStatus === 'unsupported') {
     return <WebGLFallback />;
   }
 
+  // WebGL supported - render the 3D scene
   return (
     <div className="w-full h-full bg-card rounded-md border border-card-border">
       <Canvas 
-        onError={handleError}
-        gl={{ preserveDrawingBuffer: true }}
+        gl={{ 
+          antialias: true,
+          alpha: false,
+          preserveDrawingBuffer: true 
+        }}
+        onError={(error) => {
+          console.error("Canvas error:", error);
+          setWebGLStatus('unsupported');
+        }}
       >
         <PerspectiveCamera makeDefault position={[0, 0, 5]} />
         <ambientLight intensity={0.5} />
         <directionalLight position={[10, 10, 5]} intensity={1} />
         <directionalLight position={[-10, -10, -5]} intensity={0.5} />
         <Tooth />
-        <OrbitControls enablePan={false} minDistance={3} maxDistance={8} />
+        <OrbitControls 
+          enablePan={false} 
+          minDistance={3} 
+          maxDistance={8}
+          enableDamping
+          dampingFactor={0.05}
+        />
       </Canvas>
     </div>
   );
