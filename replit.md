@@ -26,9 +26,14 @@ Preferred communication style: Simple, everyday language.
 - Custom Inter font family for primary text, JetBrains Mono for technical data
 
 **3D Visualization:**
-- React Three Fiber (@react-three/fiber) for WebGL-based 3D rendering
-- Drei (@react-three/drei) for Three.js helpers and controls
-- Interactive tooth viewer with orbit controls and hover states
+- React Three Fiber (@react-three/fiber) for WebGL-based 3D rendering  
+- Drei (@react-three/drei) for Three.js helpers (useGLTF, OrbitControls, Environment)
+- University of Dundee anatomically-accurate mandibular first molar GLTF model
+- X-ray mode with MeshPhysicalMaterial transmission (enamel IOR 1.62, dentin 1.54)
+- Translucent blue X-ray materials with proper light attenuation
+- Auto-rotation in X-ray mode, orbit controls in normal mode
+- Cavity visualization using dark sphere indicators
+- Material memoization to prevent GC churn and memory leaks
 
 **State Management:**
 - React Query for all API data fetching and caching
