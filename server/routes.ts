@@ -2,16 +2,97 @@ import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import sharp from "sharp";
+import bcrypt from "bcrypt";
+import passport from "passport";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertDentistrySchema, insertDentistSchema, insertPatientSchema, insertReportSchema, insertImageSchema } from "@shared/schema";
 import OpenAI from "openai";
+import { z } from "zod";
 
 const upload = multer({ storage: multer.memoryStorage() });
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
+
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const schema = z.object({
+        email: z.string().email(),
+        password: z.string().min(6),
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+      });
+
+      const validated = schema.parse(req.body);
+
+      const existingUser = await storage.getUserByEmail(validated.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "Email already registered" });
+      }
+
+      const hashedPassword = await bcrypt.hash(validated.password, 10);
+
+      const user = await storage.createUser({
+        email: validated.email,
+        password: hashedPassword,
+        firstName: validated.firstName,
+        lastName: validated.lastName,
+        authProvider: "local",
+      });
+
+      req.login(
+        {
+          claims: {
+            sub: user.id,
+            email: user.email,
+            first_name: user.firstName,
+            last_name: user.lastName,
+          },
+          authProvider: "local",
+        },
+        (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Login failed after registration" });
+          }
+          res.status(201).json({ message: "Registration successful" });
+        }
+      );
+    } catch (error) {
+      console.error("Registration error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid input" });
+      }
+      res.status(500).json({ message: "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err: any, user: any, info: any) => {
+      if (err) {
+        return res.status(500).json({ message: "Authentication error" });
+      }
+      if (!user) {
+        return res.status(401).json({ message: info?.message || "Invalid email or password" });
+      }
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          return res.status(500).json({ message: "Login failed" });
+        }
+        res.json({ message: "Login successful" });
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
 
   app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
