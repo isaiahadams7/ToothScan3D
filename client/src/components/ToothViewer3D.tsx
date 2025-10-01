@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { AlertCircle, RefreshCw, Loader2 } from "lucide-react";
+import { AlertCircle, RefreshCw, Loader2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export function ToothViewer3D() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
+  const [showCavities, setShowCavities] = useState(true);
 
   const handleRetry = () => {
     setStatus('loading');
@@ -52,6 +54,22 @@ export function ToothViewer3D() {
         </div>
       )}
       
+      {/* Cavity indicator toggle */}
+      {status === 'ready' && (
+        <div className="absolute top-3 right-3 z-20">
+          <Button
+            variant={showCavities ? "default" : "secondary"}
+            size="sm"
+            onClick={() => setShowCavities(!showCavities)}
+            data-testid="button-toggle-cavities"
+            className="backdrop-blur-sm bg-opacity-90"
+          >
+            <Info className="w-4 h-4 mr-2" />
+            {showCavities ? "Hide Cavities" : "Show Cavities"}
+          </Button>
+        </div>
+      )}
+      
       {/* Sketchfab embed */}
       <div className="w-full h-full rounded-md border border-card-border overflow-hidden bg-gradient-to-b from-slate-900 to-slate-950">
         <iframe
@@ -67,9 +85,67 @@ export function ToothViewer3D() {
         />
       </div>
       
+      {/* Cavity indicators overlay */}
+      {status === 'ready' && showCavities && (
+        <>
+          {/* Cavity 1 - Upper left surface */}
+          <div 
+            className="absolute z-10 group cursor-help"
+            style={{ top: '28%', left: '35%' }}
+            data-testid="cavity-indicator-1"
+          >
+            <div className="relative">
+              {/* Pulsing dot */}
+              <div className="w-4 h-4 bg-destructive rounded-full animate-pulse border-2 border-destructive-foreground" />
+              <div className="absolute inset-0 w-4 h-4 bg-destructive rounded-full opacity-50 animate-ping" />
+              
+              {/* Tooltip on hover */}
+              <div className="absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg whitespace-nowrap">
+                  <p className="text-xs font-semibold text-destructive mb-1">Cavity Detected</p>
+                  <p className="text-xs text-muted-foreground">Occlusal surface - Early stage</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Cavity 2 - Upper right surface */}
+          <div 
+            className="absolute z-10 group cursor-help"
+            style={{ top: '32%', right: '28%' }}
+            data-testid="cavity-indicator-2"
+          >
+            <div className="relative">
+              {/* Pulsing dot */}
+              <div className="w-4 h-4 bg-destructive rounded-full animate-pulse border-2 border-destructive-foreground" />
+              <div className="absolute inset-0 w-4 h-4 bg-destructive rounded-full opacity-50 animate-ping" />
+              
+              {/* Tooltip on hover */}
+              <div className="absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg whitespace-nowrap">
+                  <p className="text-xs font-semibold text-destructive mb-1">Cavity Detected</p>
+                  <p className="text-xs text-muted-foreground">Buccal surface - Moderate</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Legend */}
+          <div className="absolute bottom-14 right-3 z-20">
+            <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
+                <p className="text-xs font-medium">Cavity Location</p>
+              </div>
+              <p className="text-xs text-muted-foreground">Hover for details</p>
+            </div>
+          </div>
+        </>
+      )}
+      
       {/* Attribution */}
       {status === 'ready' && (
-        <div className="absolute bottom-3 left-3 text-xs bg-card/90 backdrop-blur-sm px-3 py-1.5 rounded-md border border-card-border shadow-lg">
+        <div className="absolute bottom-3 left-3 z-20 text-xs bg-card/90 backdrop-blur-sm px-3 py-1.5 rounded-md border border-card-border shadow-lg">
           <p className="text-muted-foreground">
             3D Model by{' '}
             <a 
