@@ -1,211 +1,137 @@
-import { useRef, useLayoutEffect, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { Suspense, useState, useMemo } from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls, Environment, PerspectiveCamera } from "@react-three/drei";
+import { AlertCircle, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import * as THREE from "three";
+
+// Realistic tooth component with proper anatomy
+function RealisticTooth({ xrayMode = false }: { xrayMode?: boolean }) {
+  // Create geometries
+  const crownGeometry = useMemo(() => {
+    const geo = new THREE.SphereGeometry(0.8, 64, 64);
+    geo.scale(1, 1.1, 0.9);
+    return geo;
+  }, []);
+  
+  const rootGeometry = useMemo(() => {
+    const geo = new THREE.CylinderGeometry(0.35, 0.25, 2.2, 64);
+    geo.scale(1, 1, 0.9);
+    return geo;
+  }, []);
+  
+  const pulpGeometry = useMemo(() => {
+    const geo = new THREE.SphereGeometry(0.3, 32, 32);
+    geo.scale(1, 2, 1);
+    return geo;
+  }, []);
+
+  return (
+    <group>
+      {/* Crown (visible top part) */}
+      <mesh geometry={crownGeometry} position={[0, 0.9, 0]} castShadow>
+        <meshPhysicalMaterial
+          color={xrayMode ? "#88ccee" : "#fff8f0"}
+          transparent={true}
+          opacity={xrayMode ? 0.3 : 1}
+          transmission={xrayMode ? 0.8 : 0.1}
+          thickness={0.5}
+          roughness={xrayMode ? 0.1 : 0.2}
+          metalness={0}
+          clearcoat={xrayMode ? 0 : 0.3}
+          clearcoatRoughness={0.1}
+          ior={1.5}
+        />
+      </mesh>
+      
+      {/* Root (bottom part) */}
+      <mesh geometry={rootGeometry} position={[0, -0.4, 0]} castShadow>
+        <meshPhysicalMaterial
+          color={xrayMode ? "#6699bb" : "#f5e6d3"}
+          transparent={true}
+          opacity={xrayMode ? 0.4 : 1}
+          transmission={xrayMode ? 0.7 : 0}
+          thickness={0.3}
+          roughness={0.3}
+          metalness={0}
+          ior={1.45}
+        />
+      </mesh>
+      
+      {/* Pulp (nerve) - visible in X-ray mode */}
+      {xrayMode && (
+        <mesh geometry={pulpGeometry} position={[0, 0, 0]}>
+          <meshPhysicalMaterial
+            color="#ff6b6b"
+            emissive="#ff3333"
+            emissiveIntensity={0.5}
+            transparent={true}
+            opacity={0.8}
+            roughness={0.5}
+          />
+        </mesh>
+      )}
+      
+      {/* Cavity on crown */}
+      <mesh position={[0.5, 1.2, 0.3]} castShadow>
+        <sphereGeometry args={[0.15, 32, 32]} />
+        <meshStandardMaterial color="#4a3728" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+// Main 3D scene
+function ToothScene({ xrayMode }: { xrayMode: boolean }) {
+  return (
+    <>
+      {/* Camera */}
+      <PerspectiveCamera makeDefault position={[0, 0, 6]} fov={50} />
+      
+      {/* Lights */}
+      <ambientLight intensity={0.4} />
+      <directionalLight position={[10, 10, 5]} intensity={1.2} castShadow />
+      <directionalLight position={[-10, -10, -5]} intensity={0.5} />
+      <pointLight position={[0, 5, 0]} intensity={0.5} />
+      
+      {/* Environment for reflections */}
+      <Environment preset="studio" />
+      
+      {/* The tooth */}
+      <Suspense fallback={null}>
+        <RealisticTooth xrayMode={xrayMode} />
+      </Suspense>
+      
+      {/* Controls */}
+      <OrbitControls
+        enablePan={false}
+        minDistance={3}
+        maxDistance={10}
+        enableDamping
+        dampingFactor={0.05}
+        autoRotate
+        autoRotateSpeed={0.5}
+      />
+    </>
+  );
+}
 
 export function ToothViewer3D() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('ready');
   const [errorMessage, setErrorMessage] = useState('');
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
-  const animationIdRef = useRef<number | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
+  const [xrayMode, setXrayMode] = useState(false);
 
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    
-    if (!container) {
-      console.error('Container ref is null');
-      setStatus('error');
-      setErrorMessage('Container element not available');
-      return;
-    }
-
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-
-    if (width === 0 || height === 0) {
-      console.error('Container has zero dimensions', { width, height });
-      setStatus('error');
-      setErrorMessage('Container has no dimensions');
-      return;
-    }
-
-    let mounted = true;
-
-    try {
-      // Create scene
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a1a1a);
-      sceneRef.current = scene;
-
-      // Create camera
-      const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
-      camera.position.set(0, 0, 5);
-      cameraRef.current = camera;
-
-      // Create renderer
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: false,
-        powerPreference: 'high-performance',
-      });
-      
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      
-      // Handle context loss
-      renderer.domElement.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        if (mounted) {
-          setStatus('error');
-          setErrorMessage('WebGL context was lost');
-        }
-      });
-
-      container.appendChild(renderer.domElement);
-      rendererRef.current = renderer;
-
-      // Add lights
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-      scene.add(ambientLight);
-
-      const directionalLight1 = new THREE.DirectionalLight(0xffffff, 1);
-      directionalLight1.position.set(10, 10, 5);
-      scene.add(directionalLight1);
-
-      const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.5);
-      directionalLight2.position.set(-10, -10, -5);
-      scene.add(directionalLight2);
-
-      // Create tooth geometry
-      const toothGroup = new THREE.Group();
-
-      // Tooth root (cylinder)
-      const rootGeometry = new THREE.CylinderGeometry(0.6, 0.5, 2, 32);
-      const toothMaterial = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.3,
-        metalness: 0.1,
-      });
-      const rootMesh = new THREE.Mesh(rootGeometry, toothMaterial);
-      rootMesh.position.y = -0.5;
-      toothGroup.add(rootMesh);
-
-      // Tooth crown (sphere)
-      const crownGeometry = new THREE.SphereGeometry(0.65, 32, 32);
-      const crownMesh = new THREE.Mesh(crownGeometry, toothMaterial.clone());
-      crownMesh.position.y = 0.8;
-      toothGroup.add(crownMesh);
-
-      scene.add(toothGroup);
-
-      // Add controls
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enablePan = false;
-      controls.minDistance = 3;
-      controls.maxDistance = 8;
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.05;
-      controlsRef.current = controls;
-
-      // Handle resize
-      const handleResize = () => {
-        if (!container || !camera || !renderer) return;
-        
-        const newWidth = container.clientWidth;
-        const newHeight = container.clientHeight;
-
-        camera.aspect = newWidth / newHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(newWidth, newHeight);
-      };
-
-      window.addEventListener('resize', handleResize);
-
-      // Animation loop
-      const animate = () => {
-        if (!mounted) return;
-
-        animationIdRef.current = requestAnimationFrame(animate);
-
-        // Slow auto-rotation
-        toothGroup.rotation.y += 0.002;
-
-        controls.update();
-        renderer.render(scene, camera);
-      };
-
-      // Start animation
-      animate();
-
-      if (mounted) {
-        setStatus('ready');
-      }
-
-      // Cleanup
-      return () => {
-        mounted = false;
-
-        if (animationIdRef.current) {
-          cancelAnimationFrame(animationIdRef.current);
-        }
-
-        window.removeEventListener('resize', handleResize);
-
-        if (controlsRef.current) {
-          controlsRef.current.dispose();
-        }
-
-        if (rendererRef.current) {
-          if (rendererRef.current.domElement.parentNode === container) {
-            container.removeChild(rendererRef.current.domElement);
-          }
-          rendererRef.current.dispose();
-        }
-
-        // Dispose geometries and materials
-        if (sceneRef.current) {
-          sceneRef.current.traverse((object) => {
-            if (object instanceof THREE.Mesh) {
-              object.geometry.dispose();
-              if (object.material instanceof THREE.Material) {
-                object.material.dispose();
-              }
-            }
-          });
-        }
-      };
-    } catch (error) {
-      console.error('Error initializing 3D viewer:', error);
-      if (mounted) {
-        setStatus('error');
-        setErrorMessage(error instanceof Error ? error.message : 'Failed to initialize 3D viewer');
-      }
-    }
-  }, [retryKey]);
-
-  const handleRetry = () => {
-    setStatus('loading');
-    setErrorMessage('');
-    setRetryKey(prev => prev + 1);
+  const handleError = (error: any) => {
+    console.error('3D viewer error:', error);
+    setStatus('error');
+    setErrorMessage(error.message || 'Failed to initialize 3D viewer');
   };
 
-  if (status === 'loading') {
-    return (
-      <div 
-        ref={containerRef}
-        className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border"
-        style={{ width: '100%', height: '100%', minHeight: '400px' }}
-      >
-        <div className="text-sm text-muted-foreground">Initializing 3D viewer...</div>
-      </div>
-    );
-  }
+  const handleRetry = () => {
+    setStatus('ready');
+    setErrorMessage('');
+    setXrayMode(false);
+  };
 
   if (status === 'error') {
     return (
@@ -233,11 +159,37 @@ export function ToothViewer3D() {
   }
 
   return (
-    <div 
-      ref={containerRef} 
-      className="w-full h-full bg-card rounded-md border border-card-border"
-      data-testid="container-3d-viewer"
-      style={{ width: '100%', height: '100%', minHeight: '400px' }}
-    />
+    <div className="relative w-full h-full" data-testid="container-3d-viewer">
+      {/* X-ray mode toggle */}
+      <div className="absolute top-4 right-4 z-10">
+        <Button
+          variant={xrayMode ? "default" : "secondary"}
+          size="sm"
+          onClick={() => setXrayMode(!xrayMode)}
+          data-testid="button-xray-toggle"
+        >
+          {xrayMode ? <Eye className="w-4 h-4 mr-2" /> : <EyeOff className="w-4 h-4 mr-2" />}
+          {xrayMode ? "Normal View" : "X-Ray View"}
+        </Button>
+      </div>
+
+      <Canvas
+        shadows
+        gl={{
+          antialias: true,
+          alpha: false,
+          powerPreference: 'high-performance',
+        }}
+        className="bg-gradient-to-b from-slate-900 to-slate-800 rounded-md border border-card-border"
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.0;
+          gl.setClearColor(new THREE.Color('#1a1a1a'));
+        }}
+        onError={handleError}
+      >
+        <ToothScene xrayMode={xrayMode} />
+      </Canvas>
+    </div>
   );
 }
