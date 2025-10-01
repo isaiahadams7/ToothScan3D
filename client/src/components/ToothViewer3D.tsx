@@ -88,42 +88,62 @@ export function ToothViewer3D() {
       {/* Cavity indicators overlay */}
       {status === 'ready' && showCavities && (
         <>
-          {/* Cavity 1 - Upper left surface */}
+          {/* Cavity 1 - Left upper surface (occlusal) */}
           <div 
             className="absolute z-10 group cursor-help"
-            style={{ top: '28%', left: '35%' }}
+            style={{ top: '38%', left: '44%' }}
             data-testid="cavity-indicator-1"
           >
             <div className="relative">
-              {/* Pulsing dot */}
-              <div className="w-4 h-4 bg-destructive rounded-full animate-pulse border-2 border-destructive-foreground" />
-              <div className="absolute inset-0 w-4 h-4 bg-destructive rounded-full opacity-50 animate-ping" />
+              {/* Brown cavity spot */}
+              <div 
+                className="w-5 h-5 rounded-full border-2 animate-pulse"
+                style={{ 
+                  backgroundColor: 'hsl(30, 45%, 25%)',
+                  borderColor: 'hsl(30, 40%, 20%)',
+                  boxShadow: '0 0 8px rgba(92, 64, 51, 0.6), inset 0 1px 2px rgba(0,0,0,0.4)'
+                }}
+              />
+              <div 
+                className="absolute inset-0 w-5 h-5 rounded-full opacity-40 animate-ping"
+                style={{ backgroundColor: 'hsl(30, 45%, 25%)' }}
+              />
               
               {/* Tooltip on hover */}
-              <div className="absolute left-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <div className="absolute left-8 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg whitespace-nowrap">
-                  <p className="text-xs font-semibold text-destructive mb-1">Cavity Detected</p>
+                  <p className="text-xs font-semibold mb-1" style={{ color: 'hsl(30, 60%, 40%)' }}>Cavity Detected</p>
                   <p className="text-xs text-muted-foreground">Occlusal surface - Early stage</p>
                 </div>
               </div>
             </div>
           </div>
           
-          {/* Cavity 2 - Upper right surface */}
+          {/* Cavity 2 - Right upper surface */}
           <div 
             className="absolute z-10 group cursor-help"
-            style={{ top: '32%', right: '28%' }}
+            style={{ top: '36%', left: '56%' }}
             data-testid="cavity-indicator-2"
           >
             <div className="relative">
-              {/* Pulsing dot */}
-              <div className="w-4 h-4 bg-destructive rounded-full animate-pulse border-2 border-destructive-foreground" />
-              <div className="absolute inset-0 w-4 h-4 bg-destructive rounded-full opacity-50 animate-ping" />
+              {/* Brown cavity spot */}
+              <div 
+                className="w-6 h-6 rounded-full border-2 animate-pulse"
+                style={{ 
+                  backgroundColor: 'hsl(25, 50%, 22%)',
+                  borderColor: 'hsl(25, 45%, 18%)',
+                  boxShadow: '0 0 10px rgba(92, 64, 51, 0.7), inset 0 1px 3px rgba(0,0,0,0.5)'
+                }}
+              />
+              <div 
+                className="absolute inset-0 w-6 h-6 rounded-full opacity-40 animate-ping"
+                style={{ backgroundColor: 'hsl(25, 50%, 22%)' }}
+              />
               
               {/* Tooltip on hover */}
-              <div className="absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <div className="absolute left-8 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg whitespace-nowrap">
-                  <p className="text-xs font-semibold text-destructive mb-1">Cavity Detected</p>
+                  <p className="text-xs font-semibold mb-1" style={{ color: 'hsl(25, 60%, 40%)' }}>Cavity Detected</p>
                   <p className="text-xs text-muted-foreground">Buccal surface - Moderate</p>
                 </div>
               </div>
@@ -134,7 +154,13 @@ export function ToothViewer3D() {
           <div className="absolute bottom-14 right-3 z-20">
             <div className="bg-card/95 backdrop-blur-sm border border-card-border rounded-md px-3 py-2 shadow-lg">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
+                <div 
+                  className="w-4 h-4 rounded-full animate-pulse border"
+                  style={{ 
+                    backgroundColor: 'hsl(30, 45%, 25%)',
+                    borderColor: 'hsl(30, 40%, 20%)'
+                  }}
+                />
                 <p className="text-xs font-medium">Cavity Location</p>
               </div>
               <p className="text-xs text-muted-foreground">Hover for details</p>
