@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Building2, UserCircle, CheckCircle2 } from "lucide-react";
-import type { Dentistry, Dentist } from "@shared/schema";
+import type { Dentistry, Dentist, User } from "@shared/schema";
+
+type DentistWithUser = Dentist & { user: User };
 
 export default function PatientOnboarding() {
   const [selectedDentistry, setSelectedDentistry] = useState("");
@@ -15,7 +17,9 @@ export default function PatientOnboarding() {
     queryKey: ["/api/dentistries"],
   });
 
-  const { data: dentists, isLoading: loadingDentists } = useQuery<Dentist[]>({
+  console.log("Dentistries data:", dentistries, "Loading:", loadingDentistries);
+
+  const { data: dentists, isLoading: loadingDentists } = useQuery<DentistWithUser[]>({
     queryKey: ["/api/dentistries", selectedDentistry, "dentists"],
     enabled: !!selectedDentistry,
   });
@@ -85,14 +89,15 @@ export default function PatientOnboarding() {
                   <SelectValue placeholder="Choose a dentistry practice..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {dentistries?.map((dentistry) => (
-                    <SelectItem key={dentistry.id} value={dentistry.id}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{dentistry.name}</span>
-                        <span className="text-xs text-muted-foreground">{dentistry.address}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
+                  {!dentistries || dentistries.length === 0 ? (
+                    <div className="p-2 text-sm text-muted-foreground">No dentistries available</div>
+                  ) : (
+                    dentistries.map((dentistry) => (
+                      <SelectItem key={dentistry.id} value={dentistry.id}>
+                        {dentistry.name}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -110,10 +115,7 @@ export default function PatientOnboarding() {
                   <SelectContent>
                     {dentists?.map((dentist) => (
                       <SelectItem key={dentist.id} value={dentist.id}>
-                        <div className="flex flex-col">
-                          <span className="font-medium">{dentist.user?.name || "Unknown"}</span>
-                          <span className="text-xs text-muted-foreground">{dentist.specialty}</span>
-                        </div>
+                        Dr. {dentist.user?.firstName || ""} {dentist.user?.lastName || ""} - {dentist.specialty}
                       </SelectItem>
                     ))}
                   </SelectContent>
