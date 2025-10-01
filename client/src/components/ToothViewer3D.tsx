@@ -1,8 +1,50 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, Component, ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 import { AlertCircle } from "lucide-react";
+
+// Error boundary to catch any rendering errors
+class ToothViewerErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: any) {
+    console.error("ToothViewer3D error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
+          <div className="text-center space-y-4 max-w-md">
+            <AlertCircle className="w-12 h-12 mx-auto text-destructive" />
+            <div>
+              <h3 className="text-lg font-semibold mb-2">3D Viewer Error</h3>
+              <p className="text-sm text-muted-foreground mb-2">
+                The 3D viewer encountered an error and couldn't load.
+              </p>
+              <p className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded">
+                {this.state.error?.message || "Unknown error"}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
 
 function Tooth() {
   const groupRef = useRef<THREE.Group>(null);
@@ -60,6 +102,8 @@ function WebGLFallback() {
 }
 
 function checkWebGLSupport(): boolean {
+  if (typeof window === 'undefined') return false;
+  
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
@@ -69,13 +113,17 @@ function checkWebGLSupport(): boolean {
   }
 }
 
-export function ToothViewer3D() {
+function ToothViewer3DInner() {
   const [webGLStatus, setWebGLStatus] = useState<'checking' | 'supported' | 'unsupported'>('checking');
 
   useEffect(() => {
-    // Check WebGL support on mount
-    const supported = checkWebGLSupport();
-    setWebGLStatus(supported ? 'supported' : 'unsupported');
+    // Small delay to ensure DOM is ready
+    const timer = setTimeout(() => {
+      const supported = checkWebGLSupport();
+      setWebGLStatus(supported ? 'supported' : 'unsupported');
+    }, 100);
+
+    return () => clearTimeout(timer);
   }, []);
 
   // Still checking
@@ -120,5 +168,13 @@ export function ToothViewer3D() {
         />
       </Canvas>
     </div>
+  );
+}
+
+export function ToothViewer3D() {
+  return (
+    <ToothViewerErrorBoundary>
+      <ToothViewer3DInner />
+    </ToothViewerErrorBoundary>
   );
 }
