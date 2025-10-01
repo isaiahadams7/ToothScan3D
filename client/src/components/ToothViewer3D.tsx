@@ -1,163 +1,233 @@
-import { useRef, useState, useEffect } from "react";
-import { AlertCircle, Rotate3D } from "lucide-react";
-
-// Simple 2D tooth visualization fallback
-function Tooth2DVisualization() {
-  const [rotation, setRotation] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    if (!isHovered) {
-      const interval = setInterval(() => {
-        setRotation((prev) => (prev + 1) % 360);
-      }, 30);
-      return () => clearInterval(interval);
-    }
-  }, [isHovered]);
-
-  return (
-    <div 
-      className="w-full h-full flex items-center justify-center bg-gradient-to-b from-card to-muted/20 rounded-md border border-card-border p-8"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className="relative w-64 h-64">
-        <svg
-          viewBox="0 0 200 200"
-          className="w-full h-full filter drop-shadow-lg transition-transform duration-300"
-          style={{ transform: `rotateY(${rotation}deg) scale(${isHovered ? 1.1 : 1})` }}
-        >
-          {/* Tooth crown (top part) */}
-          <ellipse
-            cx="100"
-            cy="60"
-            rx="50"
-            ry="40"
-            fill="white"
-            stroke="#e5e5e5"
-            strokeWidth="2"
-          />
-          <ellipse
-            cx="100"
-            cy="55"
-            rx="45"
-            ry="35"
-            fill="#f8f8f8"
-          />
-          
-          {/* Tooth body */}
-          <path
-            d="M 60 75 Q 55 110 65 140 L 135 140 Q 145 110 140 75 Z"
-            fill="white"
-            stroke="#e5e5e5"
-            strokeWidth="2"
-          />
-          <path
-            d="M 65 80 Q 62 110 70 135 L 130 135 Q 138 110 135 80 Z"
-            fill="#fafafa"
-          />
-          
-          {/* Tooth root */}
-          <path
-            d="M 70 140 Q 75 160 100 170 Q 125 160 130 140 Z"
-            fill="#f5f5f5"
-            stroke="#e5e5e5"
-            strokeWidth="2"
-          />
-          
-          {/* Highlights for shine */}
-          <ellipse
-            cx="85"
-            cy="65"
-            rx="15"
-            ry="20"
-            fill="white"
-            opacity="0.6"
-          />
-          
-          {/* Grooves on tooth surface */}
-          <line
-            x1="100"
-            y1="75"
-            x2="100"
-            y2="135"
-            stroke="#e0e0e0"
-            strokeWidth="1"
-            opacity="0.3"
-          />
-        </svg>
-        
-        <div className="absolute bottom-0 left-0 right-0 text-center">
-          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Rotate3D className="w-4 h-4 animate-spin" style={{ animationDuration: '3s' }} />
-            <span>Interactive 3D visualization</span>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {isHovered ? "Rotation paused" : "Hover to pause"}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function WebGLUnavailableMessage() {
-  return (
-    <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
-      <div className="text-center space-y-4 max-w-md">
-        <AlertCircle className="w-12 h-12 mx-auto text-muted-foreground" />
-        <div>
-          <h3 className="text-lg font-semibold mb-2">WebGL Not Available</h3>
-          <p className="text-sm text-muted-foreground">
-            Your browser or environment doesn't support WebGL 3D rendering.
-            Showing 2D visualization instead.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { useRef, useEffect, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function ToothViewer3D() {
-  const [viewMode, setViewMode] = useState<'loading' | '2d' | 'unavailable'>('loading');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [errorMessage, setErrorMessage] = useState('');
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const toothGroupRef = useRef<THREE.Group | null>(null);
+  const animationIdRef = useRef<number | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    // Check WebGL support
-    const checkWebGL = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (!containerRef.current) return;
+
+    let mounted = true;
+    const container = containerRef.current;
+
+    try {
+      // Create scene
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a1a1a);
+      sceneRef.current = scene;
+
+      // Create camera
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        1000
+      );
+      camera.position.set(0, 0, 5);
+      cameraRef.current = camera;
+
+      // Create renderer
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      // Handle context loss
+      renderer.domElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        console.warn('WebGL context lost');
+        if (mounted) {
+          setStatus('error');
+          setErrorMessage('WebGL context was lost');
+        }
+      });
+
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        console.log('WebGL context restored');
+      });
+
+      container.appendChild(renderer.domElement);
+      rendererRef.current = renderer;
+
+      // Add lights
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+      scene.add(ambientLight);
+
+      const directionalLight1 = new THREE.DirectionalLight(0xffffff, 1);
+      directionalLight1.position.set(10, 10, 5);
+      scene.add(directionalLight1);
+
+      const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.5);
+      directionalLight2.position.set(-10, -10, -5);
+      scene.add(directionalLight2);
+
+      // Create tooth
+      const toothGroup = new THREE.Group();
+      toothGroupRef.current = toothGroup;
+
+      // Tooth root (cylinder)
+      const rootGeometry = new THREE.CylinderGeometry(0.6, 0.5, 2, 32);
+      const toothMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.3,
+        metalness: 0.1,
+      });
+      const rootMesh = new THREE.Mesh(rootGeometry, toothMaterial);
+      rootMesh.position.y = -0.5;
+      toothGroup.add(rootMesh);
+
+      // Tooth crown (sphere)
+      const crownGeometry = new THREE.SphereGeometry(0.65, 32, 32);
+      const crownMesh = new THREE.Mesh(crownGeometry, toothMaterial.clone());
+      crownMesh.position.y = 0.8;
+      toothGroup.add(crownMesh);
+
+      scene.add(toothGroup);
+
+      // Add controls
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false;
+      controls.minDistance = 3;
+      controls.maxDistance = 8;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controlsRef.current = controls;
+
+      // Handle resize
+      const handleResize = () => {
+        if (!container || !camera || !renderer) return;
         
-        if (!gl) {
-          setViewMode('unavailable');
-          return;
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+      };
+
+      window.addEventListener('resize', handleResize);
+
+      // Animation loop
+      const animate = () => {
+        if (!mounted) return;
+
+        animationIdRef.current = requestAnimationFrame(animate);
+
+        // Slow auto-rotation
+        if (toothGroup) {
+          toothGroup.rotation.y += 0.002;
         }
 
-        // WebGL is available, but 3D rendering in Replit can be unstable
-        // Use 2D fallback for reliability
-        setViewMode('2d');
-      } catch (e) {
-        console.error("WebGL check error:", e);
-        setViewMode('unavailable');
+        controls.update();
+        renderer.render(scene, camera);
+      };
+
+      // Start animation
+      animate();
+
+      if (mounted) {
+        setStatus('ready');
       }
-    };
 
-    const timer = setTimeout(checkWebGL, 100);
-    return () => clearTimeout(timer);
-  }, []);
+      // Cleanup
+      return () => {
+        mounted = false;
 
-  if (viewMode === 'loading') {
+        if (animationIdRef.current) {
+          cancelAnimationFrame(animationIdRef.current);
+        }
+
+        window.removeEventListener('resize', handleResize);
+
+        if (controlsRef.current) {
+          controlsRef.current.dispose();
+        }
+
+        if (rendererRef.current) {
+          rendererRef.current.dispose();
+          if (container && rendererRef.current.domElement.parentNode === container) {
+            container.removeChild(rendererRef.current.domElement);
+          }
+        }
+
+        // Dispose geometries and materials
+        scene.traverse((object) => {
+          if (object instanceof THREE.Mesh) {
+            object.geometry.dispose();
+            if (object.material instanceof THREE.Material) {
+              object.material.dispose();
+            }
+          }
+        });
+      };
+    } catch (error) {
+      console.error('Error initializing 3D viewer:', error);
+      if (mounted) {
+        setStatus('error');
+        setErrorMessage(error instanceof Error ? error.message : 'Failed to initialize 3D viewer');
+      }
+    }
+  }, [retryKey]);
+
+  const handleRetry = () => {
+    setStatus('loading');
+    setErrorMessage('');
+    setRetryKey(prev => prev + 1);
+  };
+
+  if (status === 'loading') {
     return (
       <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border">
-        <div className="text-sm text-muted-foreground">Loading 3D viewer...</div>
+        <div className="text-sm text-muted-foreground">Initializing 3D viewer...</div>
       </div>
     );
   }
 
-  if (viewMode === 'unavailable') {
-    return <WebGLUnavailableMessage />;
+  if (status === 'error') {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-card rounded-md border border-card-border p-8">
+        <div className="text-center space-y-4 max-w-md">
+          <AlertCircle className="w-12 h-12 mx-auto text-destructive" />
+          <div>
+            <h3 className="text-lg font-semibold mb-2">3D Viewer Error</h3>
+            <p className="text-sm text-muted-foreground mb-2">
+              Unable to initialize the 3D viewer.
+            </p>
+            {errorMessage && (
+              <p className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mb-4">
+                {errorMessage}
+              </p>
+            )}
+            <Button onClick={handleRetry} variant="outline" size="sm">
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Try Again
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  // Show 2D visualization - reliable and beautiful
-  return <Tooth2DVisualization />;
+  return (
+    <div 
+      ref={containerRef} 
+      className="w-full h-full bg-card rounded-md border border-card-border"
+      style={{ minHeight: '400px' }}
+    />
+  );
 }
