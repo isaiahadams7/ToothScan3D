@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useAuth } from "@/hooks/useAuth";
-import { isUnauthorizedError } from "@/lib/authUtils";
 import { useQuery } from "@tanstack/react-query";
 import LoginPage from "@/pages/LoginPage";
 import RoleSelectionPage from "@/pages/RoleSelectionPage";
@@ -15,7 +14,7 @@ import DentistDashboard from "@/pages/DentistDashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, logout } = useAuth();
 
   const { data: patient, isLoading: loadingPatient } = useQuery({
     queryKey: ["/api/patients/me"],
@@ -28,6 +27,10 @@ function Router() {
     enabled: user?.role === "dentist",
     retry: false,
   });
+
+  const handleLogout = async () => {
+    await logout();
+  };
 
   if (isLoading || (user?.role === "patient" && loadingPatient) || (user?.role === "dentist" && loadingDentist)) {
     return (
@@ -53,9 +56,9 @@ function Router() {
     <Switch>
       <Route path="/">
         {user.role === "patient" ? (
-          <PatientDashboard />
+          <PatientDashboard onLogout={handleLogout} />
         ) : (
-          <DentistDashboard />
+          <DentistDashboard onLogout={handleLogout} />
         )}
       </Route>
       <Route component={NotFound} />
@@ -64,17 +67,6 @@ function Router() {
 }
 
 function App() {
-  queryClient.setDefaultOptions({
-    queries: {
-      retry: (failureCount, error) => {
-        if (error instanceof Error && isUnauthorizedError(error)) {
-          return false;
-        }
-        return failureCount < 3;
-      },
-    },
-  });
-
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark">
