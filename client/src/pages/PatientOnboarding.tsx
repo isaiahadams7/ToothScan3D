@@ -22,13 +22,9 @@ export default function PatientOnboarding() {
 
   const pairMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("/api/patients/pair", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          dentistryId: selectedDentistry,
-          dentistId: selectedDentist,
-        }),
+      return await apiRequest("POST", "/api/patients/pair", {
+        dentistryId: selectedDentistry,
+        dentistId: selectedDentist,
       });
     },
     onSuccess: () => {

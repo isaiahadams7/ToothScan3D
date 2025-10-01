@@ -10,11 +10,7 @@ export default function RoleSelectionPage() {
 
   const setRoleMutation = useMutation({
     mutationFn: async (role: "patient" | "dentist") => {
-      return await apiRequest("/api/auth/set-role", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
-      });
+      return await apiRequest("POST", "/api/auth/set-role", { role });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
