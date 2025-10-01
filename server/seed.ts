@@ -194,12 +194,17 @@ async function seed() {
     { file: "panoramic_dental_x-r_55a179a6.jpg", type: "panoramic", description: "Panoramic X-ray with TMJ" },
   ];
 
-  const patients = [patient1, patient2, patient3, patient4];
+  const patientDentistPairs = [
+    { patient: patient1, dentist: dentist1 },
+    { patient: patient2, dentist: dentist1 },
+    { patient: patient3, dentist: dentist2 },
+    { patient: patient4, dentist: dentist3 },
+  ];
   const imageRecords = [];
 
   for (let i = 0; i < imageFiles.length; i++) {
     const imageFile = imageFiles[i];
-    const patient = patients[i % patients.length];
+    const { patient, dentist } = patientDentistPairs[i % patientDentistPairs.length];
     const imagePath = path.join(process.cwd(), "attached_assets", "stock_images", imageFile.file);
 
     try {
@@ -208,7 +213,7 @@ async function seed() {
       if (imageUrl) {
         const imageRecord = await storage.createImage({
           patientId: patient.id,
-          dentistId: dentist1.id,
+          dentistId: dentist.id,
           fileName: imageFile.file,
           fileUrl: imageUrl,
           fileType: "image/jpeg",
