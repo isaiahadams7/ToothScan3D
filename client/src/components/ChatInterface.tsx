@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Send, Bot, User } from "lucide-react";
+import { Send, Bot, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   id: string;
@@ -14,10 +16,14 @@ interface Message {
 
 interface ChatInterfaceProps {
   messages?: Message[];
+  reportContext?: {
+    diagnosis?: string;
+    findings?: string[];
+    treatment?: string;
+  };
 }
 
-export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceProps) {
-  //todo: remove mock functionality
+export function ChatInterface({ messages: initialMessages = [], reportContext }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>(
     initialMessages.length > 0
       ? initialMessages
@@ -30,9 +36,11 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
         ]
   );
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -42,16 +50,50 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
 
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setIsLoading(true);
 
-    //todo: remove mock functionality
-    setTimeout(() => {
+    try {
+      // Prepare messages for API (only role and content)
+      const apiMessages = messages
+        .concat(userMessage)
+        .map(({ role, content }) => ({ role, content }));
+
+      const response = await apiRequest(
+        "POST",
+        "/api/chat",
+        {
+          messages: apiMessages,
+          reportContext,
+        }
+      );
+
+      const data = await response.json() as { message: { role: string; content: string } };
+
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "I understand your question. Let me explain that in simpler terms...",
+        content: data.message.content,
       };
+
       setMessages((prev) => [...prev, assistantMessage]);
-    }, 1000);
+    } catch (error) {
+      console.error("Chat error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to get AI response. Please try again.",
+        variant: "destructive",
+      });
+      
+      // Add error message
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "I apologize, but I encountered an error processing your question. Please try again.",
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -65,7 +107,7 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
               data-testid={`message-${message.role}`}
             >
               {message.role === "assistant" && (
-                <Avatar className="h-8 w-8">
+                <Avatar className="h-8 w-8 flex-shrink-0">
                   <AvatarFallback className="bg-primary/10">
                     <Bot className="h-4 w-4 text-primary" />
                   </AvatarFallback>
@@ -78,10 +120,10 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
                     : "bg-card"
                 }`}
               >
-                <p className="text-sm">{message.content}</p>
+                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
               </Card>
               {message.role === "user" && (
-                <Avatar className="h-8 w-8">
+                <Avatar className="h-8 w-8 flex-shrink-0">
                   <AvatarFallback className="bg-secondary">
                     <User className="h-4 w-4" />
                   </AvatarFallback>
@@ -89,6 +131,23 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
               )}
             </div>
           ))}
+          
+          {/* Loading indicator */}
+          {isLoading && (
+            <div className="flex gap-3">
+              <Avatar className="h-8 w-8 flex-shrink-0">
+                <AvatarFallback className="bg-primary/10">
+                  <Bot className="h-4 w-4 text-primary" />
+                </AvatarFallback>
+              </Avatar>
+              <Card className="p-3 bg-card">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  <p className="text-sm text-muted-foreground">Thinking...</p>
+                </div>
+              </Card>
+            </div>
+          )}
         </div>
       </ScrollArea>
       <div className="p-4 border-t border-border">
@@ -97,11 +156,21 @@ export function ChatInterface({ messages: initialMessages = [] }: ChatInterfaceP
             placeholder="Ask about your dental report..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSend()}
+            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
+            disabled={isLoading}
             data-testid="input-chat"
           />
-          <Button onClick={handleSend} size="icon" data-testid="button-send-message">
-            <Send className="h-4 w-4" />
+          <Button 
+            onClick={handleSend} 
+            size="icon" 
+            disabled={isLoading || !input.trim()}
+            data-testid="button-send-message"
+          >
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
           </Button>
         </div>
       </div>
