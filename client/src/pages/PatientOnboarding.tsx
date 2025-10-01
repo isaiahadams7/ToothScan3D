@@ -17,8 +17,6 @@ export default function PatientOnboarding() {
     queryKey: ["/api/dentistries"],
   });
 
-  console.log("Dentistries data:", dentistries, "Loading:", loadingDentistries);
-
   const { data: dentists, isLoading: loadingDentists } = useQuery<DentistWithUser[]>({
     queryKey: ["/api/dentistries", selectedDentistry, "dentists"],
     enabled: !!selectedDentistry,
@@ -89,15 +87,11 @@ export default function PatientOnboarding() {
                   <SelectValue placeholder="Choose a dentistry practice..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {!dentistries || dentistries.length === 0 ? (
-                    <div className="p-2 text-sm text-muted-foreground">No dentistries available</div>
-                  ) : (
-                    dentistries.map((dentistry) => (
-                      <SelectItem key={dentistry.id} value={dentistry.id}>
-                        {dentistry.name}
-                      </SelectItem>
-                    ))
-                  )}
+                  {dentistries?.map((dentistry) => (
+                    <SelectItem key={dentistry.id} value={dentistry.id}>
+                      {dentistry.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
